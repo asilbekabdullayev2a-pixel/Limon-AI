@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --upgrade pip flet
-      - run: flet build apk --module-name limon_flet
+      - run: yes | flet build apk --module-name limon_flet
       - uses: actions/upload-artifact@v4
         with:
           name: limon-ai-apk
