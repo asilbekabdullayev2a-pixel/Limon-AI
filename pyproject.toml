@@ -1,0 +1,15 @@
+[project]
+name = "limon-ai"
+version = "0.1.0"
+description = "Limon AI — O'zbek tilidagi sun'iy intellekt yordamchisi"
+requires-python = ">=3.10"
+dependencies = [
+    "flet",
+    "google-genai",
+    "edge-tts",
+]
+
+[tool.flet]
+org = "com.limonshop"
+product = "Limon AI"
+company = "Limon Shop"
