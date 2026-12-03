@@ -14,12 +14,10 @@ OVOZ_TEZLIGI = "+8%"
 OVOZ_BALANDLIGI = "+1Hz"
 
 MODELLAR = [
-    "gemini-3.6-flash",
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
 ]
 
 TIZIM_YORIQNOMASI = (
@@ -86,7 +84,7 @@ def limon_sorash(savol: str, xabarlar: list):
   qatorlar.append(f"Foydalanuvchi: {savol}")
   qatorlar.append("Limon AI:")
   prompt = "\n".join(qatorlar)
-  
+
   client = genai.Client(api_key=API_KEY)
   oxirgi_xato = ""
   for m in MODELLAR:
@@ -101,7 +99,7 @@ def limon_sorash(savol: str, xabarlar: list):
 
 async def _ovoz_saqla(matn: str, fayl_yoli: str):
   import edge_tts
-  
+
   comm = edge_tts.Communicate(
       matn, OVOZ_TURI, rate=OVOZ_TEZLIGI, pitch=OVOZ_BALANDLIGI
   )
@@ -128,27 +126,35 @@ def main(page: ft.Page):
   page.bgcolor = "#141416"
   page.theme_mode = ft.ThemeMode.DARK
   page.padding = 0
-  
+
   state = suhbatlarni_yuklash()
   ovoz_yoniq = True
-  
+  menyu_ochiq = False
+
   holat_matn = ft.Text("Tayyor", size=12, color="#4ADE80")
+  ovoz_matn = ft.Text("🔊 Ovoz", size=12, color="#D9F23B")
   sarlavha_matn = ft.Text(
-      "Limon AI", size=16, weight=ft.FontWeight.BOLD, color="#F4F4F6"
+      "🍋 Limon AI",
+      size=16,
+      weight=ft.FontWeight.BOLD,
+      color="#F4F4F6",
+      expand=True,
+      max_lines=1,
+      overflow=ft.TextOverflow.ELLIPSIS,
   )
   suhbatlar_ustun = ft.Column(spacing=4, scroll=ft.ScrollMode.AUTO, expand=True)
-  xabarlar_ustun = ft.Column(spacing=14, scroll=ft.ScrollMode.AUTO, expand=True)
-  
+  xabarlar_ustun = ft.Column(spacing=12, scroll=ft.ScrollMode.AUTO, expand=True)
+
   qidiruv_maydon = ft.TextField(
       hint_text="Qidirish...",
       text_size=13,
       height=38,
-      content_padding=ft.padding.symmetric(horizontal=10, vertical=0),
+      content_padding=ft.Padding.symmetric(horizontal=10, vertical=0),
       bgcolor="#1E1E22",
       border_color="#2E2E34",
       focused_border_color="#D9F23B",
   )
-  
+
   kiritish_maydon = ft.TextField(
       hint_text="Limon AI ga xabar yozing...",
       expand=True,
@@ -158,13 +164,13 @@ def main(page: ft.Page):
       focused_border_color="#D9F23B",
       border_radius=12,
   )
-  
+
   def joriy_suhbat():
     for s in state["suhbatlar"]:
       if s["id"] == state["joriy_id"]:
         return s
     return state["suhbatlar"][0]
-  
+
   def suhbatlar_royxatini_chiz():
     suhbatlar_ustun.controls.clear()
     q = (qidiruv_maydon.value or "").strip().lower()
@@ -178,28 +184,32 @@ def main(page: ft.Page):
                   f"💬 {s.get('sarlavha', 'Yangi suhbat')}",
                   size=13,
                   color="#D9F23B" if tanlangan else "#ECECEF",
-                  weight=ft.FontWeight.BOLD if tanlangan else ft.FontWeight.NORMAL,
+                  weight=(
+                      ft.FontWeight.BOLD if tanlangan else ft.FontWeight.NORMAL
+                  ),
                   max_lines=1,
                   overflow=ft.TextOverflow.ELLIPSIS,
               ),
-              padding=ft.padding.symmetric(horizontal=12, vertical=10),
+              padding=ft.Padding.symmetric(horizontal=12, vertical=10),
               border_radius=10,
               bgcolor="#26262C" if tanlangan else None,
               on_click=lambda e, sid=s["id"]: suhbatni_tanla(sid),
           )
       )
     page.update()
-  
+
   def xabarlarni_chiz():
     xabarlar_ustun.controls.clear()
     s = joriy_suhbat()
-    sarlavha_matn.value = s.get("sarlavha", "Limon AI")
+    sarlavha_matn.value = f"🍋 {s.get('sarlavha', 'Limon AI')}"
     xabarlar = s.get("xabarlar") or [{
         "rol": "assistant",
-        "matn": "Assalomu alaykum! Men Limon AI — sizga qanday yordam bera olaman?",
+        "matn": (
+            "Assalomu alaykum! Men Limon AI — sizga qanday yordam bera olaman?"
+        ),
         "model": "",
     }]
-    
+
     for x in xabarlar:
       rol = x.get("rol", "assistant")
       matn = x.get("matn", "")
@@ -210,9 +220,10 @@ def main(page: ft.Page):
                     ft.Container(
                         content=ft.Text(matn, size=14, color="#F4F4F6"),
                         bgcolor="#26282E",
-                        padding=ft.padding.symmetric(horizontal=14, vertical=10),
+                        padding=ft.Padding.symmetric(
+                            horizontal=14, vertical=10
+                        ),
                         border_radius=16,
-                        width=460,
                     )
                 ],
                 alignment=ft.MainAxisAlignment.END,
@@ -237,29 +248,41 @@ def main(page: ft.Page):
                     spacing=4,
                 ),
                 bgcolor="#1B1B1F",
-                border=ft.border.all(1, "#2A2A30"),
-                padding=ft.padding.all(14),
+                border=ft.Border.all(1, "#2A2A30"),
+                padding=ft.Padding.all(14),
                 border_radius=14,
             )
         )
     page.update()
-  
+
+  def menyuni_almashtir(e=None):
+    nonlocal menyu_ochiq
+    menyu_ochiq = not menyu_ochiq
+    yon_panel.visible = menyu_ochiq
+    page.update()
+
   def suhbatni_tanla(sid):
+    nonlocal menyu_ochiq
     state["joriy_id"] = sid
+    menyu_ochiq = False
+    yon_panel.visible = False
     suhbatlarni_saqlash(state)
     suhbatlar_royxatini_chiz()
     xabarlarni_chiz()
-  
+
   def yangi_suhbat(e=None):
+    nonlocal menyu_ochiq
     yangi_id = f"s_{int(time.time() * 1000)}"
     state["suhbatlar"].insert(
         0, {"id": yangi_id, "sarlavha": "Yangi suhbat", "xabarlar": []}
     )
     state["joriy_id"] = yangi_id
+    menyu_ochiq = False
+    yon_panel.visible = False
     suhbatlarni_saqlash(state)
     suhbatlar_royxatini_chiz()
     xabarlarni_chiz()
-  
+
   def suhbatni_ochir(e=None):
     if len(state["suhbatlar"]) == 1:
       state["suhbatlar"][0]["xabarlar"] = []
@@ -272,13 +295,14 @@ def main(page: ft.Page):
     suhbatlarni_saqlash(state)
     suhbatlar_royxatini_chiz()
     xabarlarni_chiz()
-  
+
   def ovozni_almashtir(e):
     nonlocal ovoz_yoniq
     ovoz_yoniq = not ovoz_yoniq
-    e.control.text = "🔊 Ovoz: Yoniq" if ovoz_yoniq else "🔇 Ovoz: O'chiq"
+    ovoz_matn.value = "🔊 Ovoz" if ovoz_yoniq else "🔇 O'chiq"
+    ovoz_matn.color = "#D9F23B" if ovoz_yoniq else "#9CA3AF"
     page.update()
-  
+
   def yuborish(e=None):
     savol = (kiritish_maydon.value or "").strip()
     if not savol:
@@ -287,7 +311,7 @@ def main(page: ft.Page):
     kiritish_maydon.disabled = True
     holat_matn.value = "O'ylayapti..."
     holat_matn.color = "#D9F23B"
-    
+
     s = joriy_suhbat()
     sid = s["id"]
     if not s.get("xabarlar"):
@@ -297,7 +321,7 @@ def main(page: ft.Page):
     suhbatlarni_saqlash(state)
     suhbatlar_royxatini_chiz()
     xabarlarni_chiz()
-    
+
     def _ish():
       try:
         model_nomi, javob = limon_sorash(savol, tarix_nusxa)
@@ -326,20 +350,21 @@ def main(page: ft.Page):
         if state["joriy_id"] == sid:
           xabarlarni_chiz()
         page.update()
-    
+
     threading.Thread(target=_ish, daemon=True).start()
-  
+
   kiritish_maydon.on_submit = yuborish
   qidiruv_maydon.on_change = lambda e: suhbatlar_royxatini_chiz()
-  
+
   yon_panel = ft.Container(
+      visible=False,
       content=ft.Column(
           controls=[
               ft.Row(
                   controls=[
                       ft.Text(
-                          "🍋 Limon AI",
-                          size=17,
+                          "Suhbatlar",
+                          size=15,
                           weight=ft.FontWeight.BOLD,
                           color="#D9F23B",
                       ),
@@ -353,7 +378,6 @@ def main(page: ft.Page):
                   alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
               ),
               qidiruv_maydon,
-              ft.Text("SUHBATLAR", size=11, color="#9CA3AF"),
               suhbatlar_ustun,
               ft.OutlinedButton(
                   "🗑️ Suhbatni o'chirish", on_click=suhbatni_ochir
@@ -362,27 +386,28 @@ def main(page: ft.Page):
           spacing=10,
           expand=True,
       ),
-      width=250,
+      width=230,
       bgcolor="#101012",
       padding=12,
   )
-  
+
   asosiy_panel = ft.Container(
       content=ft.Column(
           controls=[
               ft.Row(
                   controls=[
-                      sarlavha_matn,
-                      ft.Row(
-                          controls=[
-                              ft.TextButton(
-                                  "🔊 Ovoz: Yoniq", on_click=ovozni_almashtir
-                              ),
-                              holat_matn,
-                          ]
+                      ft.IconButton(
+                          icon=ft.Icons.MENU_ROUNDED,
+                          icon_color="#D9F23B",
+                          on_click=menyuni_almashtir,
                       ),
+                      sarlavha_matn,
+                      ft.TextButton(
+                          content=ovoz_matn, on_click=ovozni_almashtir
+                      ),
+                      holat_matn,
                   ],
-                  alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                  spacing=4,
               ),
               ft.Divider(height=1, color="#26262C"),
               xabarlar_ustun,
@@ -402,9 +427,9 @@ def main(page: ft.Page):
           expand=True,
       ),
       expand=True,
-      padding=16,
+      padding=12,
   )
-  
+
   page.add(
       ft.Row(controls=[yon_panel, asosiy_panel], expand=True, spacing=0)
   )
